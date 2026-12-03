@@ -1,4 +1,5 @@
 import os
+import random
 import re
 import cv2
 import numpy as np
@@ -25,11 +26,9 @@ from OneEuroFilter import OneEuroFilter
 # EVOLUTIONARY FASHION SYSTEM IMPORTS
 # ============================================================
 
-
 from evolution.genotype import (
-    DRESS_ATTRIBUTES,
-    encode_dress,
-    display_genotype
+    DRESS_ATTRIBUTES, encode_dress, display_genotype,
+    decode_genotype, FEATURE_SCHEMA
 )
 
 from evolution.diff_evo import (
@@ -392,6 +391,48 @@ class GazeTracker:
             cv2.waitKey(1)
             angle = (angle + 18) % 360
 
+        def select_gender(self):
+            """Full-screen choice: click a half or press W / M. Q cancels."""
+            win = self.window_name
+            cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+            cv2.setWindowProperty(win, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+            choice = {"value": None}
+
+            def on_mouse(event, x, y, flags, param):
+                if event == cv2.EVENT_LBUTTONDOWN:
+                    choice["value"] = "women" if x < SCREEN_WIDTH // 2 else "men"
+
+            cv2.setMouseCallback(win, on_mouse)
+
+            while choice["value"] is None:
+                frame = np.full((SCREEN_HEIGHT, SCREEN_WIDTH, 3), 255, dtype=np.uint8)
+                half = SCREEN_WIDTH // 2
+                cv2.rectangle(frame, (40, 120), (half - 20, SCREEN_HEIGHT - 120), (235, 225, 245), -1)
+                cv2.rectangle(frame, (half + 20, 120), (SCREEN_WIDTH - 40, SCREEN_HEIGHT - 120), (245, 235, 220), -1)
+                cv2.putText(frame, "Choose clothing category (click or press key)", (40, 70),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 0), 2)
+                cv2.putText(frame, "WOMEN  (W)", (half // 2 - 130, SCREEN_HEIGHT // 2),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 3)
+                cv2.putText(frame, "MEN  (M)", (half + half // 2 - 110, SCREEN_HEIGHT // 2),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 3)
+                cv2.imshow(win, frame)
+                key = cv2.waitKey(30) & 0xFF
+                if key in (ord("w"), ord("W")):
+                    choice["value"] = "women"
+                elif key in (ord("m"), ord("M")):
+                    choice["value"] = "men"
+                elif key in (ord("q"), ord("Q")):
+                    break
+
+            cv2.setMouseCallback(win, lambda *a: None)
+            return choice["value"]
+        
+    def _show_message(self, text, ms=1):
+        frame = np.full((SCREEN_HEIGHT, SCREEN_WIDTH, 3), 255, dtype=np.uint8)
+        cv2.putText(frame, text, (MID_X - 380, MID_Y),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 0), 2, cv2.LINE_AA)
+        cv2.imshow(self.window_name, frame)
+        cv2.waitKey(ms)
     def run(self, webcam: cv2.VideoCapture) -> None:
         """
         Runs the gaze tracking loop, capturing frames and processing gaze estimation.
@@ -448,6 +489,12 @@ class GazeTracker:
         cv2.namedWindow(self.window_name, cv2.WINDOW_NORMAL)
         cv2.setWindowProperty(self.window_name, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
         fullscreen = True
+        self.gender = self.select_gender()
+        if self.gender is None:
+            print("[EyeTheia] No gender selected. Exiting.")
+            cv2.destroyAllWindows()
+            return
+        print(f"[EyeTheia] Selected category: {self.gender}")
 
         gaze_x_px, gaze_y_px = MID_X, MID_Y
 
@@ -464,6 +511,7 @@ class GazeTracker:
             os.path.join(os.path.dirname(__file__), "../..")
         )
         asset_dir = os.path.join(project_root, "shopping_assets")
+        gallery_dir = os.path.join(asset_dir, self.gender)
 
         # Load every supported image in shopping_assets. Natural sorting keeps
         # dress2 before dress10. Generated offspring images are also included.
@@ -483,7 +531,8 @@ class GazeTracker:
             and not filename.startswith(".")
         ]
         dress_files.sort(key=natural_sort_key)
-
+        random.shuffle(dress_files)
+    
         if not dress_files:
             raise FileNotFoundError(
                 f"No supported dress images were found in: {asset_dir}"
@@ -732,11 +781,22 @@ class GazeTracker:
                 )
                 all_pages_complete = completed_pages == PAGE_COUNT
 
+
+
                 if not all_pages_complete:
                     status = (
                         f"Page {current_page + 1}: {current_page_remaining:.1f}s left | "
                         f"Pages completed: {completed_pages}/{PAGE_COUNT}"
-                    )
+                    );
+                if (
+                    not all_pages_complete
+                    and page_view_times[current_page] >= OBSERVATION_SECONDS_PER_PAGE
+                    and current_page < PAGE_COUNT - 1
+                ):
+                    current_page += 1
+                    dress_regions = build_page_regions(current_page)
+                    page_changed = True
+                    current_dress = None
                 else:
                     status = "All pages viewed - preparing global top-10 selection..."
 
@@ -769,20 +829,7 @@ class GazeTracker:
                     print("[EyeTheia] User quit the gallery.")
                     break
 
-                elif key_ascii in (ord("n"), ord("N")) or key in (83, 2555904, 65363):
-                    if current_page < PAGE_COUNT - 1:
-                        current_page += 1
-                        dress_regions = build_page_regions(current_page)
-                        page_changed = True
-                        current_dress = None
-
-                elif key_ascii in (ord("p"), ord("P")) or key in (81, 2424832, 65361):
-                    if current_page > 0:
-                        current_page -= 1
-                        dress_regions = build_page_regions(current_page)
-                        page_changed = True
-                        current_dress = None
-
+                
                 elif key_ascii == 27:
                     fullscreen = not fullscreen
                     cv2.setWindowProperty(
@@ -826,7 +873,7 @@ class GazeTracker:
                     result_page_count = (
                         len(selected_dresses) + PAGE_SIZE - 1
                     ) // PAGE_SIZE
-
+                    results_end = time.perf_counter() + 5.0                    
                     while True:
                         results_bg = np.full(
                             (SCREEN_HEIGHT, SCREEN_WIDTH, 3),
@@ -903,7 +950,7 @@ class GazeTracker:
 
                         cv2.putText(
                             results_bg,
-                            "LEFT/RIGHT or P/N: results page     Q: continue/exit",
+                            "Pages change automatically     Q: quit",
                             (20, SCREEN_HEIGHT - 20),
                             cv2.FONT_HERSHEY_SIMPLEX,
                             0.43,
@@ -913,6 +960,8 @@ class GazeTracker:
                         cv2.imshow(self.window_name, results_bg)
 
                         result_key = cv2.waitKeyEx(30)
+                        if time.perf_counter() >= results_end:
+                            break
                         result_ascii = result_key & 0xFF if result_key >= 0 else -1
 
                         if result_ascii in (ord("q"), ord("Q")):
@@ -931,10 +980,7 @@ class GazeTracker:
                     break  # Exit the webcam loop after the results page closes.
         
         
-                if not selection_finished:
-                        print("[EyeTheia] Gallery ended before selection finished. Exiting.")
-                        cv2.destroyAllWindows()
-                        return
+                
         # ============================================================
         # STAGE 2: GENOTYPE FORMATION
         # ============================================================
@@ -952,7 +998,7 @@ class GazeTracker:
 
             print(f"\nEncoding Parent {index + 1}: {image_path}")
 
-            result = encode_image(image_path)
+            result = encode_image(image_path, gender=self.gender)
 
             encoded_population.append(result)
 
@@ -971,6 +1017,9 @@ class GazeTracker:
         # ============================================================
         # STAGE 3: DIFFERENTIAL EVOLUTION
         # ============================================================
+        NUM_GENERATIONS = 3
+        for generation in range(1, NUM_GENERATIONS + 1):
+            print(f"\n########## GENERATION {generation}/{NUM_GENERATIONS} ##########")
 
         print("\n========== DIFFERENTIAL EVOLUTION ==========")
 
@@ -1002,11 +1051,16 @@ class GazeTracker:
             output_path = os.path.join(generated_dir, f"gen1_offspring_{index + 1}.png")
 
             print(f"\nGenerating offspring {index + 1}...")
-
+            self._show_message(f"Generating new designs {index + 1}/10 ...")
             generate_offspring_image(
                 offspring_genotype,
-                output_path=output_path
+                output_path=output_path,
+                gender=self.gender
             )
+            intended = decode_genotype(offspring_genotype)
+            seen = encode_image(output_path, gender=self.gender)["attributes"]
+            hits = sum(intended[f] == seen[f] for f in FEATURE_SCHEMA)
+            print(f"[check] attribute match: {hits}/6")
 
             offspring_image_paths.append(output_path)
 
@@ -1031,6 +1085,7 @@ class GazeTracker:
             offspring_paths=offspring_image_paths,
             screen_width=SCREEN_WIDTH,
             screen_height=SCREEN_HEIGHT,
+            gender=self.gender
         )
 
         evaluator.start()
@@ -1281,6 +1336,16 @@ class GazeTracker:
                     selected_image_paths[i]
                 )
 
+        import json
+        os.makedirs(os.path.join(project_root, "runs"), exist_ok=True)
+        with open(os.path.join(project_root, "runs", "gen1.json"), "w") as f:
+            json.dump({
+                "parents": parent_population,
+                "offspring": offspring_population,
+                "dwell": {str(k): v for k, v in dwell_times.items()},
+                "next_population": next_population,
+            }, f, indent=2)
+
         # Replace the old population.
         parent_population = next_population
         selected_image_paths = next_image_paths
@@ -1407,22 +1472,9 @@ class GazeTracker:
         )
 
         print("\nUpdated population displayed.")
-        print("[EyeTheia] Press N to continue or Q to exit.")
+       
 
-        while True:
-
-            key = cv2.waitKey(0) & 0xFF
-
-            if key in (ord("n"), ord("N")):
-
-                print("[EyeTheia] Ready for next generation.")
-                break
-
-            elif key in (ord("q"), ord("Q")):
-
-                print("[EyeTheia] Exiting.")
-                cv2.destroyAllWindows()
-                return
+        cv2.waitKey(5000)
 
         # Close both evaluation and population windows.
         cv2.destroyWindow(population_window)

@@ -54,20 +54,20 @@ def load_clip_model():
 
 
 
+GARMENT_NOUN = {"women": "women's dress", "men": "men's outfit"}
 
-
-def make_prompt(attribute, category):
+def make_prompt(attribute, category, gender="women"):
     d = ATTRIBUTE_DESCRIPTIONS[attribute][category]
+    noun = GARMENT_NOUN[gender]
     if attribute == "color":
-        return f"A photograph of a {d} women's dress."
-    return f"A photograph of a women's dress with {d}."
-
+        return f"A photograph of a {d} {noun}."
+    return f"A photograph of a {noun} with {d}."
 
 # --------------------------------------------------
 # 4. Predict one attribute from an image
 # --------------------------------------------------
 
-def predict_attribute(image, attribute, model, processor):
+def predict_attribute(image, attribute, model, processor, gender="women"):
     """
     Compare one dress image against all possible
     categories for a particular attribute.
@@ -76,7 +76,7 @@ def predict_attribute(image, attribute, model, processor):
     categories = FEATURE_SCHEMA[attribute]
 
     prompts = [
-        make_prompt(attribute, category)
+        make_prompt(attribute, category, gender)
         for category in categories
     ]
 
@@ -112,10 +112,11 @@ def predict_attribute(image, attribute, model, processor):
 # 5. Encode one dress image
 # --------------------------------------------------
 
-def encode_image(image_path):
+def encode_image(image_path, gender="women"):
     """
     Input:
         Path to a dress image.
+        Gender category.
 
     Output:
         Detected attributes and numerical genotype.
@@ -144,7 +145,8 @@ def encode_image(image_path):
             image,
             attribute,
             model,
-            processor
+            processor,
+            gender
         )
 
         attributes[attribute] = category
@@ -173,10 +175,11 @@ def encode_image(image_path):
 # 6. Encode both selected parent images
 # --------------------------------------------------
 
-def encode_selected_images(image_paths):
+def encode_selected_images(image_paths, gender="women"):
     """
     Input:
         List containing the two selected image paths.
+        Gender category.
 
     Output:
         Encoded information for both parent dresses.
@@ -191,7 +194,7 @@ def encode_selected_images(image_paths):
 
     for image_path in image_paths:
 
-        result = encode_image(image_path)
+        result = encode_image(image_path, gender=gender)
 
         parent_results.append(result)
 

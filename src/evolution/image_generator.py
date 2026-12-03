@@ -98,8 +98,7 @@ def validate_genotype(genotype: Sequence[float]) -> list[float]:
 
 
 
-
-def genotype_to_prompt(genotype: Sequence[float]) -> tuple[str, str]:
+def genotype_to_prompt(genotype: Sequence[float], gender: str = "women") -> tuple[str, str]:
                 """Decode the six genes into categories and describe them in text."""
                 values = validate_genotype(genotype)
                 decoded = decode_genotype(values)
@@ -109,7 +108,7 @@ def genotype_to_prompt(genotype: Sequence[float]) -> tuple[str, str]:
                     for feature, category in decoded.items()
                 )
 
-                positive = f"""Design one complete women's fashion dress.
+                positive = f"""Design one complete {"women's fashion dress" if gender == "women" else "men's fashion outfit"}.
 
                 GARMENT SPECIFICATION:
                 {spec}
@@ -133,10 +132,11 @@ def generate_offspring_image(
     guidance_scale: float = 1.5,  # Retained for caller compatibility
     seed: int | None = None,
     parent_images: Sequence[str | Path] | None = None,
+    gender: str = "women",
 ) -> Path:
 
     values = validate_genotype(genotype)
-    prompt, _ = genotype_to_prompt(values)
+    prompt, _ = genotype_to_prompt(values, gender=gender)
 
     client = load_client()
 
@@ -212,6 +212,7 @@ def main():
     )
     parser.add_argument("--steps", type=int, default=6)
     parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--gender", type=str, default="women")
     args = parser.parse_args()
 
     generate_offspring_image(
@@ -219,6 +220,7 @@ def main():
         output_path=args.output,
         steps=args.steps,
         seed=args.seed,
+        gender=args.gender,
         parent_images=[
             parent for parent in [
                 PROJECT_ROOT / "shopping_assets" / "dress1.jfif",
