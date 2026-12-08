@@ -60,18 +60,36 @@ CATEGORY_MAPPINGS = {
 }
 CATEGORY_MAPPING = CATEGORY_MAPPINGS["women"]
 
+
 def generate_category_values(number_of_options):
     """Return equally spaced values strictly between 0 and 1."""
     if number_of_options < 1:
         raise ValueError("A feature must have at least one category.")
-    return [(k + 1) / (number_of_options + 1) for k in range(number_of_options)]
+
+    return [
+        (k + 1) / (number_of_options + 1)
+        for k in range(number_of_options)
+    ]
 
 
-# Build category -> continuous gene mappings from FEATURE_SCHEMA.
-CATEGORY_MAPPING = {
-    feature: dict(zip(categories, generate_category_values(len(categories))))
-    for feature, categories in FEATURE_SCHEMA.items()
+# Gender-aware mappings: gender -> feature -> category -> gene value
+CATEGORY_MAPPINGS = {
+    gender: {
+        feature: dict(
+            zip(
+                categories,
+                generate_category_values(len(categories))
+            )
+        )
+        for feature, categories in schema.items()
+    }
+    for gender, schema in FEATURE_SCHEMAS.items()
 }
+
+# Backward compatibility for older modules.
+# New code should use CATEGORY_MAPPINGS[gender].
+CATEGORY_MAPPING = CATEGORY_MAPPINGS["women"]
+
 
 
 # IMPORTANT:
