@@ -2,7 +2,7 @@
 """
 offspring_evaluation.py
 
-EyeTheia: Parent-Offspring Evaluation Module
+EvoDigitalMirror: Parent-Offspring Evaluation Module
 
 Responsibilities:
 1. Display 10 parent-offspring pairs.
@@ -18,6 +18,7 @@ The existing GazeTracker must provide screen gaze coordinates.
 
 import os
 import time
+import random
 import cv2
 import numpy as np
 
@@ -60,7 +61,7 @@ class OffspringEvaluator:
         self.screen_height = screen_height
 
         self.columns = columns
-        self.rows = 2
+        self.rows = 4
 
         self.dwell_threshold = dwell_threshold
 
@@ -70,20 +71,18 @@ class OffspringEvaluator:
         # IMAGE ORDER
         # --------------------------------------------------
 
-        # Image IDs:
-        # 0 = Parent 1
-        # 1 = Offspring 1
-        # 2 = Parent 2
-        # 3 = Offspring 2
-        # ...
-        # 18 = Parent 10
-        # 19 = Offspring 10
-
+        # Internal IDs remain stable:
+        # 0 = Parent 1, 1 = Offspring 1,
+        # 2 = Parent 2, 3 = Offspring 2, etc.
         self.image_paths = []
 
         for i in range(10):
             self.image_paths.append(self.parent_paths[i])
             self.image_paths.append(self.offspring_paths[i])
+
+        # Randomize only the screen positions, not the internal IDs.
+        self.display_order = list(range(self.total_images))
+        random.shuffle(self.display_order)
 
         # --------------------------------------------------
         # GAZE DATA
@@ -124,7 +123,7 @@ class OffspringEvaluator:
         self.cell_height = self.screen_height // self.rows
 
         self.window_name = (
-            "EyeTheia - Parent Offspring Evaluation"
+            "EvoDigitalMirror - Mixed Design Gallery"
         )
 
         self._load_images()
@@ -152,7 +151,7 @@ class OffspringEvaluator:
             self.image_cache[image_id] = image
 
         print(
-            f"[EyeTheia] Loaded {len(self.image_cache)} "
+            f"[EvoDigitalMirror] Loaded {len(self.image_cache)} "
             "parent-offspring images."
         )
 
@@ -180,30 +179,16 @@ class OffspringEvaluator:
         self.survivor_paths = []
         self.survivor_details = []
 
-        print("\n[EyeTheia] Evaluation started.")
-        print("[EyeTheia] Parents: 10")
-        print("[EyeTheia] Offspring: 10")
-        print("[EyeTheia] Total images: 20")
+        print("\n[EvoDigitalMirror] Mixed gallery evaluation started.")
+        print("[EvoDigitalMirror] Total designs: 20")
+        print("[EvoDigitalMirror] Parent/offspring identities hidden.")
 
     # ==================================================
     # IDENTIFY IMAGE AT GAZE LOCATION
     # ==================================================
 
+    
     def get_image_at_gaze(self, gaze_x, gaze_y):
-
-        """
-        Screen arrangement:
-
-        Row 1:
-        P1 | O1 | P2 | O2 | P3 | O3 | P4 | O4 | P5 | O5
-
-        Row 2:
-        P6 | O6 | P7 | O7 | P8 | O8 | P9 | O9 | P10 | O10
-
-        Each pair occupies one column.
-        Parent is on the left.
-        Offspring is on the right.
-        """
 
         if gaze_x is None or gaze_y is None:
             return None
@@ -229,16 +214,11 @@ class OffspringEvaluator:
         if column >= self.columns or row >= self.rows:
             return None
 
-        pair_index = row * self.columns + column
+        # Convert screen position to gallery cell.
+        cell_index = row * self.columns + column
 
-        local_x = gaze_x - column * self.cell_width
-
-        half_width = self.cell_width / 2
-
-        if local_x < half_width:
-            image_id = pair_index * 2
-        else:
-            image_id = pair_index * 2 + 1
+        # Convert gallery cell to the original internal image ID.
+        image_id = self.display_order[cell_index]
 
         return image_id
 
@@ -423,7 +403,7 @@ class OffspringEvaluator:
                 f"Survivor: {winner_type}"
             )
 
-        print("\n[EyeTheia] 10 survivors selected.")
+        print("\n[EvoDigitalMirror] 10 survivors selected.")
 
         return self.survivor_paths
 
@@ -443,15 +423,6 @@ class OffspringEvaluator:
     
     def render_panel(self):
 
-        """
-        Draw all 10 parent-offspring pairs.
-
-        Each row contains five pairs.
-        Each pair contains:
-            Parent image on left.
-            Offspring image on right.
-        """
-
         panel = np.zeros(
             (
                 self.screen_height,
@@ -463,104 +434,61 @@ class OffspringEvaluator:
 
         panel[:] = (35, 35, 35)
 
-        for pair_index in range(10):
+        for cell_index in range(self.total_images):
 
-            row = pair_index // self.columns
-            column = pair_index % self.columns
+            row = cell_index // self.columns
+            column = cell_index % self.columns
 
             x_start = column * self.cell_width
             y_start = row * self.cell_height
 
-            half_width = self.cell_width // 2
+            # Map this visible cell to its internal image ID.
+            image_id = self.display_order[cell_index]
 
-            parent_id = pair_index * 2
-            offspring_id = parent_id + 1
+            image = self.image_cache[image_id]
 
-            parent_img = self.image_cache[parent_id]
-            offspring_img = self.image_cache[offspring_id]
+            image_width = self.cell_width - 16
+            image_height = self.cell_height - 48
 
-            image_height = self.cell_height - 55
-            image_width = half_width - 12
+            image = self._fit(
+                image,
+                image_width,
+                image_height
+            )
 
-            parent_img = self._fit(parent_img, image_width, image_height)
-            offspring_img = self._fit(offspring_img, image_width, image_height)
-
-            # Parent position.
-            px = x_start + 4
-            py = y_start + 32
-
-            # Offspring position.
-            ox = x_start + half_width + 4
-            oy = y_start + 32
+            x = x_start + 8
+            y = y_start + 28
 
             panel[
-                py:py + image_height,
-                px:px + image_width
-            ] = parent_img
+                y:y + image_height,
+                x:x + image_width
+            ] = image
 
-            panel[
-                oy:oy + image_height,
-                ox:ox + image_width
-            ] = offspring_img
-
-            # Pair heading.
+            # Neutral design numbering: no parent/offspring labels.
             cv2.putText(
                 panel,
-                f"PAIR {pair_index + 1}",
-                (x_start + 5, y_start + 22),
+                f"DESIGN {cell_index + 1:02d}",
+                (x_start + 8, y_start + 20),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
+                0.45,
                 (255, 255, 255),
                 1
             )
 
-            # Parent label.
-            cv2.putText(
-                panel,
-                "P",
-                (px + 5, y_start + self.cell_height - 8),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.5,
-                (0, 255, 0),
-                1
-            )
-
-            # Offspring label.
-            cv2.putText(
-                panel,
-                "O",
-                (ox + 5, y_start + self.cell_height - 8),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.5,
-                (0, 200, 255),
-                1
-            )
-
-            # Highlight currently gazed image.
-            if self.current_gazed_image == parent_id:
+            # Highlight the design currently receiving gaze.
+            if self.current_gazed_image == image_id:
 
                 cv2.rectangle(
                     panel,
-                    (px, py),
-                    (px + image_width, py + image_height),
+                    (x, y),
+                    (x + image_width, y + image_height),
                     (0, 255, 0),
                     3
                 )
 
-            elif self.current_gazed_image == offspring_id:
-
-                cv2.rectangle(
-                    panel,
-                    (ox, oy),
-                    (ox + image_width, oy + image_height),
-                    (0, 200, 255),
-                    3
-                )
-
-        # Header at bottom.
         cv2.putText(
             panel,
-            "EYE THEIA - PARENT / OFFSPRING EVALUATION",
+            "EVO DIGITAL MIRROR - DESIGN PREFERENCE EVALUATION",
             (20, self.screen_height - 12),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.6,
@@ -599,8 +527,8 @@ class OffspringEvaluator:
             cv2.WINDOW_FULLSCREEN
         )
 
-        print("\n[EyeTheia] Showing parent-offspring pairs.")
-        print("[EyeTheia] Press Q to end evaluation.")
+        print("\n[EvoDigitalMirror] Showing parent-offspring pairs.")
+        print("[EvoDigitalMirror] Press Q to end evaluation.")
 
         while True:
 
@@ -620,7 +548,7 @@ class OffspringEvaluator:
 
         self.evaluation_finished = True
 
-        print("[EyeTheia] Evaluation panel closed.")
+        print("[EvoDigitalMirror] Evaluation panel closed.")
 
     # ==================================================
     # GET RESULTS

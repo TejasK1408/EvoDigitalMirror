@@ -62,7 +62,7 @@ except ImportError:
     # Package-style launch
     from ..evolution.genotype import DRESS_ATTRIBUTES, encode_dress, display_genotype
 
-NUM_GENERATIONS = 4        # change this number to run more or fewer generations
+NUM_GENERATIONS = 3        # change this number to run more or fewer generations
 EVALUATION_SECONDS = 45.0  # gaze time per generation on the 20-image screen
 
 class GazeTracker:
@@ -594,28 +594,18 @@ class GazeTracker:
         random.shuffle(dress_files)
         
         base_files = list(dress_files)   # full gallery, sampled again every generation
+        # Initial exploration gallery: original clothing images only.
         MAX_DESIGNS = 40
-        NUM_GENERATIONS = 3
 
-        carry_over = []                  # offspring that join the next exploration phase
-        if not dress_files:
-            raise FileNotFoundError(
-                f"No supported dress images were found in: {asset_dir}"
-            )
-        for generation in range(1, NUM_GENERATIONS + 1):
-            print(f"\n########## GENERATION {generation}/{NUM_GENERATIONS} ##########")
-            self.reset_gaze_filters()
-            for _ in range(10):                      # drop frames buffered during generation
-                webcam.read()
-            start_time = time.perf_counter()
-            n_new = min(len(carry_over), MAX_DESIGNS // 2)
-            dress_files = (
-                random.sample(base_files, min(len(base_files), MAX_DESIGNS - n_new))
-                + carry_over[:n_new]
-            )
-            random.shuffle(dress_files)
-            print(f"[EyeTheia] Exploration pool: {len(dress_files)} images "
-                  f"({n_new} generated offspring)")
+        if len(dress_files) > MAX_DESIGNS:
+            dress_files = random.sample(dress_files, MAX_DESIGNS)
+
+        random.shuffle(dress_files)
+
+        print(
+            f"\n[EyeTheia] Initial exploration gallery: "
+            f"{len(dress_files)} original clothing images"
+        )
         dress_images = []
         for path in dress_files:
             image = cv2.imread(path)
@@ -1183,7 +1173,7 @@ class GazeTracker:
             start_time = time.perf_counter()
             evaluation_start = time.perf_counter()
 
-            evaluation_window = "EyeTheia - Parent vs Offspring"
+            evaluation_window = "EvoDigitalMirror - Parent vs Offspring"
 
             # Create an independent comparison window.
             cv2.namedWindow(
@@ -1204,9 +1194,10 @@ class GazeTracker:
                 50
             )
 
-            print("[EyeTheia] Evaluation started.")
-            print("[EyeTheia] Look at the parent or offspring designs.")
-            print("[EyeTheia] Press Q to finish evaluation early.")
+            print("[EvoDigitalMirror] Mixed design gallery evaluation started.")
+            print("[EvoDigitalMirror] Look naturally at the clothing designs.")
+            print("[EvoDigitalMirror] Parent and offspring identities are hidden.")
+            print("[EvoDigitalMirror] Press Q to finish evaluation early.")
 
             
             while time.perf_counter() - evaluation_start < EVALUATION_SECONDS:
@@ -1214,7 +1205,7 @@ class GazeTracker:
                 success, img = webcam.read()
 
                 if not success:
-                    print("[EyeTheia] Webcam read failed.")
+                    print("[EvoDigitalMirror] Webcam read failed.")
                     break
 
                 img_rgb = cv2.cvtColor(
@@ -1308,7 +1299,7 @@ class GazeTracker:
                         None
                     )
 
-                # Render all 10 parent-offspring pairs.
+                # Render all 20 designs in the randomized gallery..
                 panel = evaluator.render_panel()
 
                 elapsed = time.perf_counter() - evaluation_start
@@ -1322,6 +1313,7 @@ class GazeTracker:
                     panel,
                     f"Evaluation time remaining: {remaining:.1f}s",
                     (20, 40),
+                    (SCREEN_WIDTH - 450, SCREEN_HEIGHT - 12),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.8,
                     (0, 0, 255),
@@ -1336,11 +1328,11 @@ class GazeTracker:
                 key = cv2.waitKey(1) & 0xFF
 
                 if key in (ord("q"), ord("Q")):
-                    print("[EyeTheia] Evaluation stopped manually.")
+                    print("[EvoDigitalMirror] Evaluation stopped manually.")
                     break
 
             
-            print("\n[EyeTheia] Gaze evaluation finished.")
+            print("\n[EvoDigitalMirror] Gaze evaluation finished.")
             eval_mesh.close()
             print("Total dwell recorded:", round(sum(evaluator.dwell_times.values()), 2), "s")
 
@@ -1450,23 +1442,7 @@ class GazeTracker:
                 )
 
             print("\nPopulation update completed.")
-            print("\nUpdated population displayed.")
-            population_window = "EyeTheia - Updated Population"
-            cv2.namedWindow(population_window, cv2.WINDOW_NORMAL)
-            cv2.resizeWindow(population_window, DISPLAY_WIDTH, DISPLAY_HEIGHT)
-            cv2.moveWindow(population_window, 150, 80)
-            # Keep the window alive and painted for a fixed time, no key press needed.
-            POPULATION_VIEW_SECONDS = 6
-            view_start = time.time()
-            while time.time() - view_start < POPULATION_VIEW_SECONDS:
-                cv2.imshow(population_window, population_canvas)
-                cv2.waitKey(30)          # this call is what actually draws the window
-
-            cv2.destroyWindow(population_window)
-            cv2.destroyWindow(evaluation_window)
-            cv2.destroyWindow(self.window_name)
-            cv2.destroyWindow("EyeTheia Controls")
-
+            
             # ============================================================
             # STAGE 8: DISPLAY UPDATED POPULATION
             # ============================================================
@@ -1547,7 +1523,7 @@ class GazeTracker:
                     1
                 )
 
-            population_window = "EyeTheia - Updated Population"
+            population_window = "EvoDigitalMirror - Updated Population"
 
             # Create another independent window.
             cv2.namedWindow(
