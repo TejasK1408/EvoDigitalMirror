@@ -28,7 +28,7 @@ from OneEuroFilter import OneEuroFilter
 
 from evolution.genotype import (
     DRESS_ATTRIBUTES, encode_dress, display_genotype,
-    decode_genotype, FEATURE_SCHEMA
+    decode_genotype, FEATURE_SCHEMAS
 )
 
 from evolution.diff_evo import (
@@ -36,7 +36,8 @@ from evolution.diff_evo import (
     binomial_crossover,
     generate_offspring,
     evolve_population,
-    selection
+    selection,
+    nsga2_select,
 )
 
 from evolution.image_encoder import (
@@ -1049,41 +1050,60 @@ class GazeTracker:
         
         
                 
-        # ============================================================
-        # STAGE 2: GENOTYPE FORMATION
-        # ============================================================
+            # ============================================================
+            # STAGE 2: GENOTYPE FORMATION
+            # ============================================================
 
-        print("\n========== GENOTYPE FORMATION ==========")
+            print("\n========== GENOTYPE FORMATION ==========")
 
-        if len(selected_image_paths) != 10:
-            raise RuntimeError(
-                f"Expected 10 selected images, got {len(selected_image_paths)}"
-            )
+            if len(selected_image_paths) != 10:
+                raise RuntimeError(
+                    f"Expected 10 selected images, got {len(selected_image_paths)}"
+                )
 
-        encoded_population = []
+            encoded_population = []
 
-        for index, image_path in enumerate(selected_image_paths):
+            for index, image_path in enumerate(selected_image_paths):
 
-            print(f"\nEncoding Parent {index + 1}: {image_path}")
+                print(f"\nEncoding Parent {index + 1}: {image_path}")
 
-            result = encode_image(image_path, gender=self.gender)
+                result = encode_image(image_path, gender=self.gender)
 
-            encoded_population.append(result)
+                encoded_population.append(result)
 
-            print("Attributes:", result["attributes"])
-            print("Genotype:", result["genotype"])
+                print("Attributes:", result["attributes"])
+                print("Genotype:", result["genotype"])
 
 
-        parent_population = [
-            item["genotype"]
-            for item in encoded_population
-        ]
+            parent_population = [
+                item["genotype"]
+                for item in encoded_population
+            ]
 
-        print("\nInitial population encoded successfully.")
-        score_memory = {}      # image_path -> running dwell score
-        design_gen = {p: 0 for p in selected_image_paths}
-        all_seen = {}          # image_path -> last info dict, used for the final ranking
-        stagnation = 0
+            print("\nInitial population encoded successfully.")
+            
+            # Cumulative attention across the entire evolutionary process.
+            # Include the initial gallery attention for the selected 10 parents.
+            score_memory = {
+                dress_files[dress_id - 1]: float(dwell_times[dress_id])
+                for dress_id in selected_dresses
+            }
+
+            attention_history = []
+
+            for dress_id in selected_dresses:
+                image_path = dress_files[dress_id - 1]
+                initial_dwell = float(dwell_times[dress_id])
+
+                attention_history.append({
+                    "generation": 0,
+                    "image_path": image_path,
+                    "origin": "initial_gallery",
+                    "dwell_seconds": initial_dwell,
+                    "cumulative_dwell_seconds": initial_dwell
+                })
+
+            print("[EyeTheia] Initial attention scores carried into evolution.")
 
         for generation in range(1, NUM_GENERATIONS + 1):
             print(f"\n########## GENERATION {generation} / {NUM_GENERATIONS} ##########")
@@ -1105,7 +1125,7 @@ class GazeTracker:
 
             for index, child in enumerate(offspring_population):
                 print(f"Offspring {index + 1}:")
-                display_genotype(index+1, child);
+                display_genotype(index + 1, child, gender=self.gender);
 
 
             # ============================================================
@@ -1132,9 +1152,20 @@ class GazeTracker:
                     output_path=output_path,
                     gender=self.gender
                 )
-                intended = decode_genotype(offspring_genotype)
-                seen = encode_image(output_path, gender=self.gender)["attributes"]
-                hits = sum(intended[f] == seen[f] for f in FEATURE_SCHEMA)
+                intended = decode_genotype(
+                    offspring_genotype,
+                    gender=self.gender
+                )
+
+                seen = encode_image(
+                    output_path,
+                    gender=self.gender
+                )["attributes"]
+
+                hits = sum(
+                    intended[f] == seen[f]
+                    for f in FEATURE_SCHEMAS[self.gender]
+)
                 print(f"[check] attribute match: {hits}/6")
                 self._show_generation_progress(offspring_image_paths)
                 offspring_image_paths.append(output_path)
@@ -1342,90 +1373,153 @@ class GazeTracker:
 
             print("\n========== SURVIVOR SELECTION ==========")
 
+                        
+            # ============================================================
+            # STAGE 6: COLLECT GAZE RESULTS
+            # ============================================================
+
             results = evaluator.get_results()
-
             dwell_times = results["dwell_times"]
-            survivors = results["survivors"]
-
-            print("\nSelected survivors:")
-
-            for index, survivor in enumerate(survivors, start=1):
-
-                print(
-                    f"Individual {index}: {survivor}"
-                )
 
             # ============================================================
-            # STAGE 7: POPULATION UPDATE
+            # STAGE 7: GLOBAL NSGA-II SELECTION
             # ============================================================
 
-            print("\n========== POPULATION UPDATE ==========")
+            print("\n========== GLOBAL NSGA-II SELECTION ==========")
 
-            next_population = []
-            next_image_paths = []
+            candidates = []
 
             for i in range(len(parent_population)):
 
-                # Evaluator image IDs:
-                # Parent 1 = 0, Offspring 1 = 1
-                # Parent 2 = 2, Offspring 2 = 3
+                # Stable internal evaluator IDs:
+                # 2*i     = parent i
+                # 2*i + 1 = offspring i
 
-                parent_id = 2 * i
-                offspring_id = 2 * i + 1
+                parent_dwell = float(dwell_times[2 * i])
+                offspring_dwell = float(dwell_times[2 * i + 1])
 
-                parent_dwell = dwell_times[parent_id]
-                offspring_dwell = dwell_times[offspring_id]
+                candidates.append({
+                    "path": selected_image_paths[i],
+                    "genotype": parent_population[i],
+                    "dwell": parent_dwell,
+                    "origin": "parent"
+                })
 
-                print(f"\nPair {i + 1}")
+                candidates.append({
+                    "path": offspring_image_paths[i],
+                    "genotype": offspring_population[i],
+                    "dwell": offspring_dwell,
+                    "origin": "offspring"
+                })
 
-                print(
-                    f"Parent dwell time: {parent_dwell:.3f} seconds"
+            # ------------------------------------------------------------
+            # Update cumulative attention for every evaluated candidate.
+            # ------------------------------------------------------------
+
+            generation_attention = []
+
+            for candidate in candidates:
+
+                image_path = candidate["path"]
+                dwell = float(candidate["dwell"])
+
+                score_memory[image_path] = (
+                    score_memory.get(image_path, 0.0) + dwell
                 )
 
+                record = {
+                    "generation": generation,
+                    "image_path": image_path,
+                    "origin": candidate["origin"],
+                    "dwell_seconds": dwell,
+                    "cumulative_dwell_seconds": score_memory[image_path],
+                    "genotype": candidate["genotype"]
+                }
+
+                generation_attention.append(record)
+                attention_history.append(record)
+
+            # ------------------------------------------------------------
+            # Select 10 from all 20 candidates.
+            # ------------------------------------------------------------
+
+            selected_indices = nsga2_select(
+                candidates,
+                population_size=len(parent_population),
+                neighbors=3
+            )
+
+            next_population = [
+                candidates[index]["genotype"]
+                for index in selected_indices
+            ]
+
+            next_image_paths = [
+                candidates[index]["path"]
+                for index in selected_indices
+            ]
+
+            print("\n[EyeTheia] Selected next-generation population:")
+
+            for rank, index in enumerate(selected_indices, start=1):
+
+                candidate = candidates[index]
+
                 print(
-                    f"Offspring dwell time: {offspring_dwell:.3f} seconds"
+                    f"{rank:02d}. {candidate['origin']} | "
+                    f"Dwell: {candidate['dwell']:.2f}s | "
+                    f"Cumulative: "
+                    f"{score_memory[candidate['path']]:.2f}s | "
+                    f"{os.path.basename(candidate['path'])}"
                 )
 
-                # Offspring replaces parent only when it receives
-                # strictly greater gaze dwell time.
-
-                if offspring_dwell > parent_dwell:
-
-                    print("[SURVIVOR] Offspring")
-
-                    next_population.append(
-                        offspring_population[i]
-                    )
-
-                    next_image_paths.append(
-                        offspring_image_paths[i]
-                    )
-
-                else:
-
-                    print("[SURVIVOR] Parent")
-
-                    next_population.append(
-                        parent_population[i]
-                    )
-
-                    next_image_paths.append(
-                        selected_image_paths[i]
-                    )
+            # ------------------------------------------------------------
+            # Save this generation's complete history.
+            # ------------------------------------------------------------
 
             import json
-            os.makedirs(os.path.join(project_root, "runs"), exist_ok=True)
-            with open(os.path.join(project_root, "runs", "gen1.json"), "w") as f:
-                json.dump({
-                    "parents": parent_population,
-                    "offspring": offspring_population,
-                    "dwell": {str(k): v for k, v in dwell_times.items()},
-                    "next_population": next_population,
-                }, f, indent=2)
 
-            # Replace the old population.
+            runs_dir = os.path.join(project_root, "runs")
+            os.makedirs(runs_dir, exist_ok=True)
+
+            generation_report = {
+                "generation": generation,
+                "population_size": len(parent_population),
+                "candidate_count": len(candidates),
+                "selection_method": "NSGA-II",
+                "objectives": [
+                    "maximize_gaze_dwell",
+                    "maximize_design_novelty"
+                ],
+                "candidates": candidates,
+                "attention_records": generation_attention,
+                "selected_indices": selected_indices,
+                "next_population": next_population,
+                "next_image_paths": next_image_paths
+            }
+
+            generation_file = os.path.join(
+                runs_dir,
+                f"gen{generation}.json"
+            )
+
+            with open(generation_file, "w", encoding="utf-8") as f:
+                json.dump(generation_report, f, indent=2)
+
+            print(f"[EyeTheia] Generation report saved: {generation_file}")
+
+            # ------------------------------------------------------------
+            # Carry survivors into the next generation.
+            # ------------------------------------------------------------
+
             parent_population = next_population
             selected_image_paths = next_image_paths
+
+            print(
+                f"[EyeTheia] Generation {generation} completed. "
+                f"Next parent population: {len(parent_population)}"
+            )
+
 
             print("\n========== UPDATED POPULATION ==========")
 
@@ -1543,15 +1637,12 @@ class GazeTracker:
                 80
             )
 
-            cv2.imshow(
-                population_window,
-                population_canvas
-            )
+            
 
             print("\nUpdated population displayed.")
         
 
-            cv2.waitKey(5000)
+            cv2.waitKey(2000)
 
             # Close both evaluation and population windows.
             cv2.destroyWindow(population_window)
@@ -1560,6 +1651,172 @@ class GazeTracker:
             cv2.destroyAllWindows()
             
 
-            print("\n========== GENERATION COMPLETED ==========")
+            
+            # ============================================================
+            # FINAL RESULTS: RANK THE FINAL POPULATION
+            # ============================================================
+
+            print("\n========== FINAL EYETHEIA RESULTS ==========")
+
+            final_ranked = sorted(
+                zip(selected_image_paths, parent_population),
+                key=lambda item: score_memory.get(item[0], 0.0),
+                reverse=True
+            )
+
+            final_results = []
+
+            for rank, (image_path, genotype) in enumerate(
+                final_ranked,
+                start=1
+            ):
+
+                attributes = decode_genotype(
+                    genotype,
+                    gender=self.gender
+                )
+
+                final_results.append({
+                    "rank": rank,
+                    "image_path": image_path,
+                    "cumulative_dwell_seconds": round(
+                        score_memory.get(image_path, 0.0), 3
+                    ),
+                    "genotype": genotype,
+                    "attributes": attributes
+                })
+
+                print(
+                    f"{rank:02d}. "
+                    f"{os.path.basename(image_path)} | "
+                    f"Attention: "
+                    f"{score_memory.get(image_path, 0.0):.2f}s"
+                )
+
+            # ------------------------------------------------------------
+            # Save the final report.
+            # ------------------------------------------------------------
+
+            final_report = {
+                "total_generations": NUM_GENERATIONS,
+                "final_population_size": len(final_results),
+                "ranking_basis": "cumulative_gaze_dwell_seconds",
+                "selection_method": "NSGA-II",
+                "final_population": final_results,
+                "all_generation_attention": attention_history
+            }
+
+            final_file = os.path.join(
+                project_root,
+                "runs",
+                "final_preference_results.json"
+            )
+
+            with open(final_file, "w", encoding="utf-8") as f:
+                json.dump(final_report, f, indent=2)
+
+            print(f"\n[EyeTheia] Final report saved: {final_file}")
+
+            # ============================================================
+            # DISPLAY FINAL RANKED GALLERY
+            # ============================================================
+
+            DISPLAY_WIDTH = 1400
+            DISPLAY_HEIGHT = 850
+
+            columns = 5
+            rows = 2
+
+            cell_width = DISPLAY_WIDTH // columns
+            cell_height = DISPLAY_HEIGHT // rows
+
+            final_canvas = np.full(
+                (DISPLAY_HEIGHT, DISPLAY_WIDTH, 3),
+                35,
+                dtype=np.uint8
+            )
+
+            for index, result in enumerate(final_results):
+
+                image_path = result["image_path"]
+                dwell = result["cumulative_dwell_seconds"]
+
+                image = cv2.imread(image_path)
+
+                if image is None:
+                    print(f"[WARNING] Cannot load final image: {image_path}")
+                    continue
+
+                row = index // columns
+                col = index % columns
+
+                x_start = col * cell_width
+                y_start = row * cell_height
+
+                # Preserve the original image aspect ratio.
+                max_width = cell_width - 20
+                max_height = cell_height - 65
+
+                image_height, image_width = image.shape[:2]
+
+                scale = min(
+                    max_width / image_width,
+                    max_height / image_height
+                )
+
+                new_width = max(1, int(image_width * scale))
+                new_height = max(1, int(image_height * scale))
+
+                resized = cv2.resize(
+                    image,
+                    (new_width, new_height),
+                    interpolation=cv2.INTER_AREA
+                )
+
+                x = x_start + (cell_width - new_width) // 2
+                y = y_start + 45 + (max_height - new_height) // 2
+
+                final_canvas[
+                    y:y + new_height,
+                    x:x + new_width
+                ] = resized
+
+                cv2.putText(
+                    final_canvas,
+                    f"RANK {index + 1}",
+                    (x_start + 10, y_start + 23),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.65,
+                    (0, 255, 255),
+                    2
+                )
+
+                cv2.putText(
+                    final_canvas,
+                    f"Attention: {dwell:.2f}s",
+                    (x_start + 10, y_start + cell_height - 12),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.48,
+                    (255, 255, 255),
+                    1
+                )
+
+            final_window = "EyeTheia - Final Personalized Collection"
+
+            cv2.namedWindow(final_window, cv2.WINDOW_NORMAL)
+            cv2.resizeWindow(final_window, DISPLAY_WIDTH, DISPLAY_HEIGHT)
+
+            while True:
+
+                cv2.imshow(final_window, final_canvas)
+
+                key = cv2.waitKey(30) & 0xFF
+
+                if key in (ord("q"), ord("Q"), 27):
+                    break
+
+            cv2.destroyAllWindows()
+
+            print("\n[EyeTheia] Evolution completed successfully.")
 
     

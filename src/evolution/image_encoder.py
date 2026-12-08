@@ -10,7 +10,7 @@ from transformers import CLIPProcessor, CLIPModel
 # --------------------------------------------------
 
 try:
-    from evolution.genotype import FEATURE_SCHEMA, ATTRIBUTE_DESCRIPTIONS, encode_dress
+    from evolution.genotype import FEATURE_SCHEMAS, ATTRIBUTE_DESCRIPTIONS, encode_dress
 except ImportError:
     from .genotype import FEATURE_SCHEMA, ATTRIBUTE_DESCRIPTIONS, encode_dress
 
@@ -73,7 +73,7 @@ def predict_attribute(image, attribute, model, processor, gender="women"):
     categories for a particular attribute.
     """
 
-    categories = FEATURE_SCHEMA[attribute]
+    categories = FEATURE_SCHEMAS[gender][attribute]
 
     prompts = [
         make_prompt(attribute, category, gender)
@@ -139,7 +139,7 @@ def encode_image(image_path, gender="women"):
     print(f"\nAnalysing: {image_path.name}")
 
     # Predict all six attributes
-    for attribute in FEATURE_SCHEMA:
+    for attribute in FEATURE_SCHEMAS[gender]:
 
         category, confidence = predict_attribute(
             image,
@@ -158,7 +158,7 @@ def encode_image(image_path, gender="women"):
         )
 
     # Convert detected attributes into numerical genes
-    genotype = encode_dress(attributes)
+    genotype = encode_dress(attributes, gender=gender)
 
     print("\nGenerated genotype:")
     print(genotype)

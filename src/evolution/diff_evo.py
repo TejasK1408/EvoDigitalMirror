@@ -333,3 +333,174 @@ if __name__ == "__main__":
     print("\nBoundary verification passed.")
     print("Initial population size:", len(population))
     print("Offspring population size:", len(offspring_population))
+
+
+def nsga2_select(candidates, population_size=10, neighbors=3):
+    """
+    Select a diverse, preference-driven population using NSGA-II.
+
+    Each candidate must contain:
+        genotype: clothing genotype
+        dwell: gaze dwell time in seconds
+        path: image path
+
+    Objectives (both maximized):
+        1. Gaze dwell time
+        2. Design novelty
+    """
+
+    import math
+
+    count = len(candidates)
+
+    if count <= population_size:
+        return list(range(count))
+
+    # Convert genotypes into numeric vectors.
+    genotypes = [
+        [float(value) for value in candidate["genotype"]]
+        for candidate in candidates
+    ]
+
+    # Calculate pairwise Euclidean distances.
+    distances = [[0.0] * count for _ in range(count)]
+
+    for i in range(count):
+        for j in range(i + 1, count):
+            distance = math.sqrt(
+                sum(
+                    (a - b) ** 2
+                    for a, b in zip(genotypes[i], genotypes[j])
+                )
+            )
+            distances[i][j] = distance
+            distances[j][i] = distance
+
+    # Objective 2: average distance to nearest neighbors.
+    novelty = []
+
+    for i in range(count):
+        nearest = sorted(
+            distances[i][j]
+            for j in range(count)
+            if i != j
+        )[:max(1, neighbors)]
+
+        novelty.append(sum(nearest) / len(nearest))
+
+    # Objective 1: gaze preference.
+    dwell = [
+        max(0.0, float(candidate["dwell"]))
+        for candidate in candidates
+    ]
+
+    # Both objectives are maximized.
+    objectives = [
+        (dwell[i], novelty[i])
+        for i in range(count)
+    ]
+
+    def dominates(a, b):
+        return (
+            all(x >= y for x, y in zip(a, b))
+            and any(x > y for x, y in zip(a, b))
+        )
+
+    # Non-dominated sorting.
+    dominated = [[] for _ in range(count)]
+    domination_count = [0] * count
+    fronts = [[]]
+
+    for p in range(count):
+        for q in range(count):
+            if p == q:
+                continue
+
+            if dominates(objectives[p], objectives[q]):
+                dominated[p].append(q)
+            elif dominates(objectives[q], objectives[p]):
+                domination_count[p] += 1
+
+        if domination_count[p] == 0:
+            fronts[0].append(p)
+
+    front_index = 0
+
+    while front_index < len(fronts) and fronts[front_index]:
+        next_front = []
+
+        for p in fronts[front_index]:
+            for q in dominated[p]:
+                domination_count[q] -= 1
+
+                if domination_count[q] == 0:
+                    next_front.append(q)
+
+        if next_front:
+            fronts.append(next_front)
+
+        front_index += 1
+
+    # Crowding distance for one Pareto front.
+    def calculate_crowding(front):
+        crowding = {index: 0.0 for index in front}
+
+        if len(front) <= 2:
+            for index in front:
+                crowding[index] = float("inf")
+            return crowding
+
+        for objective_index in range(2):
+            ordered = sorted(
+                front,
+                key=lambda index: objectives[index][objective_index]
+            )
+
+            crowding[ordered[0]] = float("inf")
+            crowding[ordered[-1]] = float("inf")
+
+            minimum = objectives[ordered[0]][objective_index]
+            maximum = objectives[ordered[-1]][objective_index]
+
+            if maximum == minimum:
+                continue
+
+            for position in range(1, len(ordered) - 1):
+                previous_value = objectives[
+                    ordered[position - 1]
+                ][objective_index]
+
+                next_value = objectives[
+                    ordered[position + 1]
+                ][objective_index]
+
+                crowding[ordered[position]] += (
+                    next_value - previous_value
+                ) / (maximum - minimum)
+
+        return crowding
+
+    # Fill the next population front by front.
+    selected = []
+
+    for front in fronts:
+        if len(selected) + len(front) <= population_size:
+            selected.extend(front)
+        else:
+            crowding = calculate_crowding(front)
+
+            remaining = population_size - len(selected)
+
+            ordered = sorted(
+                front,
+                key=lambda index: (
+                    crowding[index],
+                    dwell[index]
+                ),
+                reverse=True
+            )
+
+            selected.extend(ordered[:remaining])
+            break
+
+    return selected
