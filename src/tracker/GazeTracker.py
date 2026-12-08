@@ -1,4 +1,5 @@
 import os
+from os import path
 import random
 import re
 import cv2
@@ -53,7 +54,7 @@ from evolution.image_generator import (
 from evolution.offspring_evaluation import (
     OffspringEvaluator
 )
-print("[EyeTheia] Evolutionary libraries imported successfully.")
+print("[EvoDigitalMirror] Evolutionary libraries imported successfully.")
 
 
 try:
@@ -89,7 +90,7 @@ class GazeTracker:
         self.logger = GazeDataLogger()
         self.margin: int = 20
         self.calibration = Calibration(self)
-        self.window_name = "EyeTheia Live Gaze Visualization"
+        self.window_name = "EvoDigitalMirror Live Gaze Visualization"
 
         self.gaze_filtered: bool = True
         self.gaze_filter_x = OneEuroFilter(
@@ -533,15 +534,15 @@ class GazeTracker:
         fullscreen = True
         self.gender = self.select_gender()
         if self.gender is None:
-            print("[EyeTheia] No gender selected. Exiting.")
+            print("[EvoDigitalMirror] No gender selected. Exiting.")
             cv2.destroyAllWindows()
             return
-        print(f"[EyeTheia] Selected category: {self.gender}")
+        print(f"[EvoDigitalMirror] Selected category: {self.gender}")
 
         gaze_x_px, gaze_y_px = MID_X, MID_Y
 
         self.reset_gaze_filters()
-        tuner = OneEuroTuner(window_name="EyeTheia Controls")
+        tuner = OneEuroTuner(window_name="EvoDigitalMirror Controls")
 
         start_time = time.perf_counter()
         
@@ -567,9 +568,14 @@ class GazeTracker:
                 for part in re.split(r"(\d+)", name)
             ]
 
+        # --------------------------------------------------
+        # INITIAL GALLERY: IMAGE DISCOVERY AND LOADING
+        # --------------------------------------------------
+
         def list_images(folder):
             if not os.path.isdir(folder):
                 return []
+
             return [
                 os.path.join(folder, name)
                 for name in os.listdir(folder)
@@ -577,25 +583,47 @@ class GazeTracker:
                 and not name.startswith(".")
             ]
 
+
+        def load_image_unicode(image_path):
+            """Unicode-safe image loading for Windows."""
+            try:
+                with open(image_path, "rb") as file:
+                    image_bytes = file.read()
+
+                if not image_bytes:
+                    return None
+
+                image_array = np.frombuffer(image_bytes, dtype=np.uint8)
+                return cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+
+            except (OSError, ValueError, cv2.error) as error:
+                print(f"[IMAGE ERROR] {repr(image_path)}")
+                print(f"[DETAILS] {error}")
+                return None
+
+
+        # Prefer gender-specific images.
         gallery_dir = os.path.join(asset_dir, self.gender)
         dress_files = list_images(gallery_dir)
 
         if not dress_files:
-            print(f"[EyeTheia] No images in {gallery_dir}; falling back to {asset_dir}")
+            print(
+                f"[EvoDigitalMirror] No images in {gallery_dir}; "
+                f"falling back to {asset_dir}"
+            )
             gallery_dir = asset_dir
-            dress_files = list_images(asset_dir)
+            dress_files = list_images(gallery_dir)
 
         if not dress_files:
-            found = os.listdir(gallery_dir) if os.path.isdir(gallery_dir) else "folder missing"
             raise FileNotFoundError(
-                f"No supported images in {gallery_dir}. Folder contains: {found}"
+                f"No supported images found in {gallery_dir}"
             )
 
         dress_files.sort(key=natural_sort_key)
-        random.shuffle(dress_files)
-        
-        base_files = list(dress_files)   # full gallery, sampled again every generation
-        # Initial exploration gallery: original clothing images only.
+
+        # Preserve the complete original gallery for future use.
+        base_files = list(dress_files)
+
         MAX_DESIGNS = 40
 
         if len(dress_files) > MAX_DESIGNS:
@@ -604,15 +632,39 @@ class GazeTracker:
         random.shuffle(dress_files)
 
         print(
-            f"\n[EyeTheia] Initial exploration gallery: "
+            f"\n[EvoDigitalMirror] Initial exploration gallery: "
             f"{len(dress_files)} original clothing images"
         )
+
+        # Load images and keep paths aligned with image arrays.
         dress_images = []
-        for path in dress_files:
-            image = cv2.imread(path)
+        valid_dress_files = []
+
+        for image_path in dress_files:
+            image = load_image_unicode(image_path)
+
             if image is None:
-                raise FileNotFoundError(f"Could not load dress image: {path}")
+                print(f"[WARNING] Skipping unreadable image: {image_path}")
+                continue
+
             dress_images.append(image)
+            valid_dress_files.append(image_path)
+
+        dress_files = valid_dress_files
+
+        if len(dress_images) < 10:
+            raise RuntimeError(
+                f"At least 10 readable images are required. "
+                f"Only {len(dress_images)} were loaded."
+            )
+
+        TOTAL_DRESSES = len(dress_images)
+
+        print(
+            f"[EvoDigitalMirror] Successfully loaded "
+            f"{TOTAL_DRESSES} clothing images."
+        )
+
 
         TOTAL_DRESSES = len(dress_images)
         PAGE_SIZE = 10
@@ -690,9 +742,9 @@ class GazeTracker:
                     return dress_id
             return None
 
-        print(f"[EyeTheia] Loaded {TOTAL_DRESSES} designs from {asset_dir}")
+        print(f"[EvoDigitalMirror] Loaded {TOTAL_DRESSES} designs from {asset_dir}")
         print(
-            f"[EyeTheia] {PAGE_COUNT} page(s), {PAGE_SIZE} designs per page, "
+            f"[EvoDigitalMirror] {PAGE_COUNT} page(s), {PAGE_SIZE} designs per page, "
             f"minimum {OBSERVATION_SECONDS_PER_PAGE:.0f} seconds per page."
         )
 
@@ -851,23 +903,30 @@ class GazeTracker:
                 all_pages_complete = completed_pages == PAGE_COUNT
 
 
-
-                if not all_pages_complete:
-                    status = (
-                        f"Page {current_page + 1}: {current_page_remaining:.1f}s left | "
-                        f"Pages completed: {completed_pages}/{PAGE_COUNT}"
-                    );
-                if (
-                    not all_pages_complete
-                    and page_view_times[current_page] >= OBSERVATION_SECONDS_PER_PAGE
-                    and current_page < PAGE_COUNT - 1
-                ):
-                    current_page += 1
-                    dress_regions = build_page_regions(current_page)
-                    page_changed = True
-                    current_dress = None
-                else:
+                if all_pages_complete:
                     status = "All pages viewed - preparing global top-10 selection..."
+
+                elif page_view_times[current_page] >= OBSERVATION_SECONDS_PER_PAGE:
+                    if current_page < PAGE_COUNT - 1:
+                        current_page += 1
+                        dress_regions = build_page_regions(current_page)
+                        page_changed = True
+                        current_dress = None
+
+                        status = (
+                            f"Page {current_page + 1}/{PAGE_COUNT} | "
+                            f"30 seconds observation required"
+                        )
+                    else:
+                        status = "Completing final page..."
+
+                else:
+                    status = (
+                        f"Page {current_page + 1}: "
+                        f"{current_page_remaining:.1f}s left | "
+                        f"Pages completed: {completed_pages}/{PAGE_COUNT}"
+                    )
+
 
                 cv2.putText(
                     white_bg,
@@ -895,7 +954,7 @@ class GazeTracker:
                 key_ascii = key & 0xFF if key >= 0 else -1
 
                 if key_ascii in (ord("q"), ord("Q")):
-                    print("[EyeTheia] User quit the gallery.")
+                    print("[EvoDigitalMirror] User quit the gallery.")
                     break
 
                 
@@ -1103,7 +1162,7 @@ class GazeTracker:
                     "cumulative_dwell_seconds": initial_dwell
                 })
 
-            print("[EyeTheia] Initial attention scores carried into evolution.")
+            print("[EvoDigitalMirror] Initial attention scores carried into evolution.")
 
         for generation in range(1, NUM_GENERATIONS + 1):
             print(f"\n########## GENERATION {generation} / {NUM_GENERATIONS} ##########")
@@ -1343,12 +1402,12 @@ class GazeTracker:
                 cv2.putText(
                     panel,
                     f"Evaluation time remaining: {remaining:.1f}s",
-                    (20, 40),
-                    (SCREEN_WIDTH - 450, SCREEN_HEIGHT - 12),
+                    (SCREEN_WIDTH - 450, SCREEN_HEIGHT - 20),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.8,
                     (0, 0, 255),
-                    2
+                    2,
+                    cv2.LINE_AA
                 )
 
                 cv2.imshow(
@@ -1459,7 +1518,7 @@ class GazeTracker:
                 for index in selected_indices
             ]
 
-            print("\n[EyeTheia] Selected next-generation population:")
+            print("\n[EvoDigitalMirror] Selected next-generation population:")
 
             for rank, index in enumerate(selected_indices, start=1):
 
@@ -1506,7 +1565,7 @@ class GazeTracker:
             with open(generation_file, "w", encoding="utf-8") as f:
                 json.dump(generation_report, f, indent=2)
 
-            print(f"[EyeTheia] Generation report saved: {generation_file}")
+            print(f"[EvoDigitalMirror] Generation report saved: {generation_file}")
 
             # ------------------------------------------------------------
             # Carry survivors into the next generation.
@@ -1516,7 +1575,7 @@ class GazeTracker:
             selected_image_paths = next_image_paths
 
             print(
-                f"[EyeTheia] Generation {generation} completed. "
+                f"[EvoDigitalMirror] Generation {generation} completed. "
                 f"Next parent population: {len(parent_population)}"
             )
 
@@ -1561,7 +1620,7 @@ class GazeTracker:
 
             for i, image_path in enumerate(selected_image_paths):
 
-                image = cv2.imread(image_path)
+                image = load_image_unicode(image_path)
 
                 if image is None:
 
@@ -1637,7 +1696,8 @@ class GazeTracker:
                 80
             )
 
-            
+            cv2.imshow(population_window, population_canvas)
+            cv2.waitKey(2000)
 
             print("\nUpdated population displayed.")
         
@@ -1651,172 +1711,170 @@ class GazeTracker:
             cv2.destroyAllWindows()
             
 
-            
-            # ============================================================
-            # FINAL RESULTS: RANK THE FINAL POPULATION
-            # ============================================================
+        # ============================================================
+        # FINAL RESULTS: RANK THE FINAL POPULATION
+        # ============================================================
 
-            print("\n========== FINAL EYETHEIA RESULTS ==========")
+        print("\n========== FINAL EVO DIGITALMIRROR RESULTS ==========")
 
-            final_ranked = sorted(
-                zip(selected_image_paths, parent_population),
-                key=lambda item: score_memory.get(item[0], 0.0),
-                reverse=True
+        final_ranked = sorted(
+            zip(selected_image_paths, parent_population),
+            key=lambda item: score_memory.get(item[0], 0.0),
+            reverse=True
+        )
+
+        final_results = []
+
+        for rank, (image_path, genotype) in enumerate(
+            final_ranked,
+            start=1
+        ):
+
+            attributes = decode_genotype(
+                genotype,
+                gender=self.gender
             )
 
-            final_results = []
+            final_results.append({
+                "rank": rank,
+                "image_path": image_path,
+                "cumulative_dwell_seconds": round(
+                    score_memory.get(image_path, 0.0), 3
+                ),
+                "genotype": genotype,
+                "attributes": attributes
+            })
 
-            for rank, (image_path, genotype) in enumerate(
-                final_ranked,
-                start=1
-            ):
-
-                attributes = decode_genotype(
-                    genotype,
-                    gender=self.gender
-                )
-
-                final_results.append({
-                    "rank": rank,
-                    "image_path": image_path,
-                    "cumulative_dwell_seconds": round(
-                        score_memory.get(image_path, 0.0), 3
-                    ),
-                    "genotype": genotype,
-                    "attributes": attributes
-                })
-
-                print(
-                    f"{rank:02d}. "
-                    f"{os.path.basename(image_path)} | "
-                    f"Attention: "
-                    f"{score_memory.get(image_path, 0.0):.2f}s"
-                )
-
-            # ------------------------------------------------------------
-            # Save the final report.
-            # ------------------------------------------------------------
-
-            final_report = {
-                "total_generations": NUM_GENERATIONS,
-                "final_population_size": len(final_results),
-                "ranking_basis": "cumulative_gaze_dwell_seconds",
-                "selection_method": "NSGA-II",
-                "final_population": final_results,
-                "all_generation_attention": attention_history
-            }
-
-            final_file = os.path.join(
-                project_root,
-                "runs",
-                "final_preference_results.json"
+            print(
+                f"{rank:02d}. "
+                f"{os.path.basename(image_path)} | "
+                f"Attention: "
+                f"{score_memory.get(image_path, 0.0):.2f}s"
             )
 
-            with open(final_file, "w", encoding="utf-8") as f:
-                json.dump(final_report, f, indent=2)
+        # ------------------------------------------------------------
+        # Save the final report.
+        # ------------------------------------------------------------
 
-            print(f"\n[EyeTheia] Final report saved: {final_file}")
+        final_report = {
+            "total_generations": NUM_GENERATIONS,
+            "final_population_size": len(final_results),
+            "ranking_basis": "cumulative_gaze_dwell_seconds",
+            "selection_method": "NSGA-II",
+            "final_population": final_results,
+            "all_generation_attention": attention_history
+        }
 
-            # ============================================================
-            # DISPLAY FINAL RANKED GALLERY
-            # ============================================================
+        final_file = os.path.join(
+            project_root,
+            "runs",
+            "final_preference_results.json"
+        )
 
-            DISPLAY_WIDTH = 1400
-            DISPLAY_HEIGHT = 850
+        with open(final_file, "w", encoding="utf-8") as f:
+            json.dump(final_report, f, indent=2)
 
-            columns = 5
-            rows = 2
+        print(f"\n[EvoDigitalMirror] Final report saved: {final_file}")
 
-            cell_width = DISPLAY_WIDTH // columns
-            cell_height = DISPLAY_HEIGHT // rows
+        # ============================================================
+        # DISPLAY FINAL RANKED GALLERY
+        # ============================================================
 
-            final_canvas = np.full(
-                (DISPLAY_HEIGHT, DISPLAY_WIDTH, 3),
-                35,
-                dtype=np.uint8
+        DISPLAY_WIDTH = 1400
+        DISPLAY_HEIGHT = 850
+
+        columns = 5
+        rows = 2
+
+        cell_width = DISPLAY_WIDTH // columns
+        cell_height = DISPLAY_HEIGHT // rows
+
+        final_canvas = np.full(
+            (DISPLAY_HEIGHT, DISPLAY_WIDTH, 3),
+            35,
+            dtype=np.uint8
+        )
+
+        for index, result in enumerate(final_results):
+
+            image_path = result["image_path"]
+            dwell = result["cumulative_dwell_seconds"]
+
+            image = cv2.imread(image_path)
+
+            if image is None:
+                print(f"[WARNING] Cannot load final image: {image_path}")
+                continue
+
+            row = index // columns
+            col = index % columns
+
+            x_start = col * cell_width
+            y_start = row * cell_height
+
+            # Preserve the original image aspect ratio.
+            max_width = cell_width - 20
+            max_height = cell_height - 65
+
+            image_height, image_width = image.shape[:2]
+
+            scale = min(
+                max_width / image_width,
+                max_height / image_height
             )
 
-            for index, result in enumerate(final_results):
+            new_width = max(1, int(image_width * scale))
+            new_height = max(1, int(image_height * scale))
 
-                image_path = result["image_path"]
-                dwell = result["cumulative_dwell_seconds"]
+            resized = cv2.resize(
+                image,
+                (new_width, new_height),
+                interpolation=cv2.INTER_AREA
+            )
 
-                image = cv2.imread(image_path)
+            x = x_start + (cell_width - new_width) // 2
+            y = y_start + 45 + (max_height - new_height) // 2
 
-                if image is None:
-                    print(f"[WARNING] Cannot load final image: {image_path}")
-                    continue
+            final_canvas[
+                y:y + new_height,
+                x:x + new_width
+            ] = resized
 
-                row = index // columns
-                col = index % columns
+            cv2.putText(
+                final_canvas,
+                f"RANK {index + 1}",
+                (x_start + 10, y_start + 23),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.65,
+                (0, 255, 255),
+                2
+            )
 
-                x_start = col * cell_width
-                y_start = row * cell_height
+            cv2.putText(
+                final_canvas,
+                f"Attention: {dwell:.2f}s",
+                (x_start + 10, y_start + cell_height - 12),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.48,
+                (255, 255, 255),
+                1
+            )
 
-                # Preserve the original image aspect ratio.
-                max_width = cell_width - 20
-                max_height = cell_height - 65
+        final_window = "EvoDigitalMirror - Final Personalized Collection"
 
-                image_height, image_width = image.shape[:2]
+        cv2.namedWindow(final_window, cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(final_window, DISPLAY_WIDTH, DISPLAY_HEIGHT)
 
-                scale = min(
-                    max_width / image_width,
-                    max_height / image_height
-                )
+        while True:
 
-                new_width = max(1, int(image_width * scale))
-                new_height = max(1, int(image_height * scale))
+            cv2.imshow(final_window, final_canvas)
 
-                resized = cv2.resize(
-                    image,
-                    (new_width, new_height),
-                    interpolation=cv2.INTER_AREA
-                )
+            key = cv2.waitKey(30) & 0xFF
 
-                x = x_start + (cell_width - new_width) // 2
-                y = y_start + 45 + (max_height - new_height) // 2
+            if key in (ord("q"), ord("Q"), 27):
+                break
 
-                final_canvas[
-                    y:y + new_height,
-                    x:x + new_width
-                ] = resized
+        cv2.destroyAllWindows()
 
-                cv2.putText(
-                    final_canvas,
-                    f"RANK {index + 1}",
-                    (x_start + 10, y_start + 23),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.65,
-                    (0, 255, 255),
-                    2
-                )
+        print("\n[EvoDigitalMirror] Evolution completed successfully.")
 
-                cv2.putText(
-                    final_canvas,
-                    f"Attention: {dwell:.2f}s",
-                    (x_start + 10, y_start + cell_height - 12),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.48,
-                    (255, 255, 255),
-                    1
-                )
-
-            final_window = "EyeTheia - Final Personalized Collection"
-
-            cv2.namedWindow(final_window, cv2.WINDOW_NORMAL)
-            cv2.resizeWindow(final_window, DISPLAY_WIDTH, DISPLAY_HEIGHT)
-
-            while True:
-
-                cv2.imshow(final_window, final_canvas)
-
-                key = cv2.waitKey(30) & 0xFF
-
-                if key in (ord("q"), ord("Q"), 27):
-                    break
-
-            cv2.destroyAllWindows()
-
-            print("\n[EyeTheia] Evolution completed successfully.")
-
-    

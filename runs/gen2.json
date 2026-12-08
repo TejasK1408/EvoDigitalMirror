@@ -1,0 +1,680 @@
+{
+  "generation": 2,
+  "population_size": 10,
+  "candidate_count": 20,
+  "selection_method": "NSGA-II",
+  "objectives": [
+    "maximize_gaze_dwell",
+    "maximize_design_novelty"
+  ],
+  "candidates": [
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_1.png",
+      "genotype": [
+        0.12903225806451613,
+        0.6000000000000001,
+        0.9,
+        0.6666666666666666,
+        0.9999979999999999,
+        0.8125
+      ],
+      "dwell": 0.0,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_1.png",
+      "genotype": [
+        0.403225806451613,
+        0.5,
+        0.9,
+        0.04166666666666666,
+        0.9999979999999999,
+        0.8125
+      ],
+      "dwell": 6.589462799998728,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_4.png",
+      "genotype": [
+        0.9354838709677419,
+        0.5,
+        0.9,
+        0.3333333333333333,
+        0.6666666666666667,
+        0.125
+      ],
+      "dwell": 3.3805791000013414,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_2.png",
+      "genotype": [
+        0.403225806451613,
+        0.5,
+        0.9,
+        0.29166666666666663,
+        0.625,
+        0.25
+      ],
+      "dwell": 0.35403690000021015,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_7.png",
+      "genotype": [
+        0.2903225806451613,
+        0.5,
+        0.8500000000000001,
+        0.16666666666666666,
+        0.75,
+        0.375
+      ],
+      "dwell": 5.024981399994431,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_3.png",
+      "genotype": [
+        0.2903225806451613,
+        0.5,
+        0.8500000000000001,
+        0.0833353333333334,
+        0.75,
+        0.625
+      ],
+      "dwell": 0.0,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\dress232.jpg",
+      "genotype": [
+        0.06451612903225806,
+        0.6,
+        0.9,
+        0.6666666666666666,
+        0.3333333333333333,
+        0.625
+      ],
+      "dwell": 0.5106291999982204,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_4.png",
+      "genotype": [
+        0.3709677419354839,
+        0.55,
+        0.5,
+        0.24999999999999997,
+        0.08333433333333326,
+        0.59375
+      ],
+      "dwell": 0.2062151999998605,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_10.png",
+      "genotype": [
+        0.08064716129032265,
+        0.7000000000000001,
+        0.1,
+        0.75,
+        0.25,
+        0.25
+      ],
+      "dwell": 0.1922063000019989,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_5.png",
+      "genotype": [
+        0.08064716129032265,
+        0.6,
+        0.1,
+        0.5,
+        0.6666666666666667,
+        0.375
+      ],
+      "dwell": 5.769021400010388,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\MEN-Denim-id_00000565-01_7_additional.jpg",
+      "genotype": [
+        0.1935483870967742,
+        0.8,
+        0.1,
+        0.6666666666666666,
+        0.5,
+        0.5
+      ],
+      "dwell": 0.0,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_6.png",
+      "genotype": [
+        0.09677419354838707,
+        0.9000000000000001,
+        0.1,
+        0.8749979999999998,
+        0.624999,
+        0.5
+      ],
+      "dwell": 0.0,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_5.png",
+      "genotype": [
+        0.5161290322580646,
+        0.6,
+        0.9,
+        0.08333333333333333,
+        0.75,
+        0.875
+      ],
+      "dwell": 0.16490370000246912,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_7.png",
+      "genotype": [
+        0.28225706451612903,
+        0.6,
+        0.5,
+        0.7916666666666665,
+        0.5416666666666666,
+        0.9375
+      ],
+      "dwell": 6.71228890000566,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\Olive Green Indo-Western_ Modern Desi Gentleman Aesthetic.jpg",
+      "genotype": [
+        0.2903225806451613,
+        0.4,
+        0.9,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.625
+      ],
+      "dwell": 0.0,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_8.png",
+      "genotype": [
+        0.3629042258064515,
+        0.4,
+        0.9,
+        0.875,
+        0.16666666666666666,
+        0.6875
+      ],
+      "dwell": 0.0,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\dress44.jpg",
+      "genotype": [
+        0.2903225806451613,
+        0.4,
+        0.9,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.125
+      ],
+      "dwell": 5.924891399990884,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_9.png",
+      "genotype": [
+        0.19355038709677416,
+        0.8,
+        0.5,
+        0.3333333333333333,
+        0.9166646666666666,
+        0.8749979999999998
+      ],
+      "dwell": 1.0600756999992882,
+      "origin": "offspring"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_3.png",
+      "genotype": [
+        0.2903225806451613,
+        0.9,
+        0.1,
+        0.8333333333333333,
+        0.5,
+        0.75
+      ],
+      "dwell": 6.907136999994691,
+      "origin": "parent"
+    },
+    {
+      "path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_10.png",
+      "genotype": [
+        0.2903225806451613,
+        0.9,
+        0.1,
+        0.5833333333333334,
+        0.08333433333333326,
+        0.09375199999999992
+      ],
+      "dwell": 2.026907100000244,
+      "origin": "offspring"
+    }
+  ],
+  "attention_records": [
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_1.png",
+      "origin": "parent",
+      "dwell_seconds": 0.0,
+      "cumulative_dwell_seconds": 4.914097899996705,
+      "genotype": [
+        0.12903225806451613,
+        0.6000000000000001,
+        0.9,
+        0.6666666666666666,
+        0.9999979999999999,
+        0.8125
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_1.png",
+      "origin": "offspring",
+      "dwell_seconds": 6.589462799998728,
+      "cumulative_dwell_seconds": 6.589462799998728,
+      "genotype": [
+        0.403225806451613,
+        0.5,
+        0.9,
+        0.04166666666666666,
+        0.9999979999999999,
+        0.8125
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_4.png",
+      "origin": "parent",
+      "dwell_seconds": 3.3805791000013414,
+      "cumulative_dwell_seconds": 12.52257169999939,
+      "genotype": [
+        0.9354838709677419,
+        0.5,
+        0.9,
+        0.3333333333333333,
+        0.6666666666666667,
+        0.125
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_2.png",
+      "origin": "offspring",
+      "dwell_seconds": 0.35403690000021015,
+      "cumulative_dwell_seconds": 0.35403690000021015,
+      "genotype": [
+        0.403225806451613,
+        0.5,
+        0.9,
+        0.29166666666666663,
+        0.625,
+        0.25
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_7.png",
+      "origin": "parent",
+      "dwell_seconds": 5.024981399994431,
+      "cumulative_dwell_seconds": 10.312587199990958,
+      "genotype": [
+        0.2903225806451613,
+        0.5,
+        0.8500000000000001,
+        0.16666666666666666,
+        0.75,
+        0.375
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_3.png",
+      "origin": "offspring",
+      "dwell_seconds": 0.0,
+      "cumulative_dwell_seconds": 0.0,
+      "genotype": [
+        0.2903225806451613,
+        0.5,
+        0.8500000000000001,
+        0.0833353333333334,
+        0.75,
+        0.625
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\dress232.jpg",
+      "origin": "parent",
+      "dwell_seconds": 0.5106291999982204,
+      "cumulative_dwell_seconds": 6.510629199998215,
+      "genotype": [
+        0.06451612903225806,
+        0.6,
+        0.9,
+        0.6666666666666666,
+        0.3333333333333333,
+        0.625
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_4.png",
+      "origin": "offspring",
+      "dwell_seconds": 0.2062151999998605,
+      "cumulative_dwell_seconds": 0.2062151999998605,
+      "genotype": [
+        0.3709677419354839,
+        0.55,
+        0.5,
+        0.24999999999999997,
+        0.08333433333333326,
+        0.59375
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_10.png",
+      "origin": "parent",
+      "dwell_seconds": 0.1922063000019989,
+      "cumulative_dwell_seconds": 3.468505799999548,
+      "genotype": [
+        0.08064716129032265,
+        0.7000000000000001,
+        0.1,
+        0.75,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_5.png",
+      "origin": "offspring",
+      "dwell_seconds": 5.769021400010388,
+      "cumulative_dwell_seconds": 5.769021400010388,
+      "genotype": [
+        0.08064716129032265,
+        0.6,
+        0.1,
+        0.5,
+        0.6666666666666667,
+        0.375
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\MEN-Denim-id_00000565-01_7_additional.jpg",
+      "origin": "parent",
+      "dwell_seconds": 0.0,
+      "cumulative_dwell_seconds": 12.196991700010395,
+      "genotype": [
+        0.1935483870967742,
+        0.8,
+        0.1,
+        0.6666666666666666,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_6.png",
+      "origin": "offspring",
+      "dwell_seconds": 0.0,
+      "cumulative_dwell_seconds": 0.0,
+      "genotype": [
+        0.09677419354838707,
+        0.9000000000000001,
+        0.1,
+        0.8749979999999998,
+        0.624999,
+        0.5
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_5.png",
+      "origin": "parent",
+      "dwell_seconds": 0.16490370000246912,
+      "cumulative_dwell_seconds": 3.448448200007988,
+      "genotype": [
+        0.5161290322580646,
+        0.6,
+        0.9,
+        0.08333333333333333,
+        0.75,
+        0.875
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_7.png",
+      "origin": "offspring",
+      "dwell_seconds": 6.71228890000566,
+      "cumulative_dwell_seconds": 6.71228890000566,
+      "genotype": [
+        0.28225706451612903,
+        0.6,
+        0.5,
+        0.7916666666666665,
+        0.5416666666666666,
+        0.9375
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\Olive Green Indo-Western_ Modern Desi Gentleman Aesthetic.jpg",
+      "origin": "parent",
+      "dwell_seconds": 0.0,
+      "cumulative_dwell_seconds": 8.099999999999987,
+      "genotype": [
+        0.2903225806451613,
+        0.4,
+        0.9,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.625
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_8.png",
+      "origin": "offspring",
+      "dwell_seconds": 0.0,
+      "cumulative_dwell_seconds": 0.0,
+      "genotype": [
+        0.3629042258064515,
+        0.4,
+        0.9,
+        0.875,
+        0.16666666666666666,
+        0.6875
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\dress44.jpg",
+      "origin": "parent",
+      "dwell_seconds": 5.924891399990884,
+      "cumulative_dwell_seconds": 15.819713799984301,
+      "genotype": [
+        0.2903225806451613,
+        0.4,
+        0.9,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.125
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_9.png",
+      "origin": "offspring",
+      "dwell_seconds": 1.0600756999992882,
+      "cumulative_dwell_seconds": 1.0600756999992882,
+      "genotype": [
+        0.19355038709677416,
+        0.8,
+        0.5,
+        0.3333333333333333,
+        0.9166646666666666,
+        0.8749979999999998
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_3.png",
+      "origin": "parent",
+      "dwell_seconds": 6.907136999994691,
+      "cumulative_dwell_seconds": 7.807139999993524,
+      "genotype": [
+        0.2903225806451613,
+        0.9,
+        0.1,
+        0.8333333333333333,
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "generation": 2,
+      "image_path": "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_10.png",
+      "origin": "offspring",
+      "dwell_seconds": 2.026907100000244,
+      "cumulative_dwell_seconds": 2.026907100000244,
+      "genotype": [
+        0.2903225806451613,
+        0.9,
+        0.1,
+        0.5833333333333334,
+        0.08333433333333326,
+        0.09375199999999992
+      ]
+    }
+  ],
+  "selected_indices": [
+    2,
+    13,
+    18,
+    0,
+    7,
+    17,
+    16,
+    19,
+    1,
+    9
+  ],
+  "next_population": [
+    [
+      0.9354838709677419,
+      0.5,
+      0.9,
+      0.3333333333333333,
+      0.6666666666666667,
+      0.125
+    ],
+    [
+      0.28225706451612903,
+      0.6,
+      0.5,
+      0.7916666666666665,
+      0.5416666666666666,
+      0.9375
+    ],
+    [
+      0.2903225806451613,
+      0.9,
+      0.1,
+      0.8333333333333333,
+      0.5,
+      0.75
+    ],
+    [
+      0.12903225806451613,
+      0.6000000000000001,
+      0.9,
+      0.6666666666666666,
+      0.9999979999999999,
+      0.8125
+    ],
+    [
+      0.3709677419354839,
+      0.55,
+      0.5,
+      0.24999999999999997,
+      0.08333433333333326,
+      0.59375
+    ],
+    [
+      0.19355038709677416,
+      0.8,
+      0.5,
+      0.3333333333333333,
+      0.9166646666666666,
+      0.8749979999999998
+    ],
+    [
+      0.2903225806451613,
+      0.4,
+      0.9,
+      0.3333333333333333,
+      0.3333333333333333,
+      0.125
+    ],
+    [
+      0.2903225806451613,
+      0.9,
+      0.1,
+      0.5833333333333334,
+      0.08333433333333326,
+      0.09375199999999992
+    ],
+    [
+      0.403225806451613,
+      0.5,
+      0.9,
+      0.04166666666666666,
+      0.9999979999999999,
+      0.8125
+    ],
+    [
+      0.08064716129032265,
+      0.6,
+      0.1,
+      0.5,
+      0.6666666666666667,
+      0.375
+    ]
+  ],
+  "next_image_paths": [
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_4.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_7.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_3.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen1_offspring_1.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_4.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_9.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\men\\dress44.jpg",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_10.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_1.png",
+    "C:\\Users\\tejas\\My Projects\\Evo-Mirror\\EvoDigitalMirror\\shopping_assets\\generated\\men\\gen2_offspring_5.png"
+  ]
+}
